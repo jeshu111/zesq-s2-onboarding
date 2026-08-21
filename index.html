@@ -48,16 +48,16 @@
          1. Header & Hero Dashboard: Welcoming title, team core values, and real-time onboarding progress counter.
          2. Section 1: 온보딩 체크리스트 (Interactive checklist with dynamic state and progress bar update).
          3. Section 2: 주요 협업 도구 및 링크 (Grid of cards with direct access buttons, guide modals, system categories, and Kakao QR Image viewer).
-         4. Section 3: S2팀 자리 배치도 & 팀원 현황 (Interactive visual desk map with real-time project filters, member detail popups, updated name 정예니 과장, and project distribution Chart.js chart).
+         4. Section 3: S2팀 자리 배치도 & 팀원 현황 (Interactive visual desk map with dynamic DROPDOWN selectors for member project/part assignment, real-time Chart.js update, and browser localStorage persistence).
          5. Section 4: 5층 오피스 & 시설 안내 (Interactive facility finder for Pantry, Restrooms, Elevator, etc.).
          6. Section 5: 자주 묻는 질문 (Searchable FAQ accordion).
          Why: Converts static markdown into an active, helpful hub that reduces first-week cognitive load for new hires.
     -->
     <!-- Visualization & Content Choices:
          - Checklist -> Dynamic HTML/JS list with reactive progress calculation.
-         - Seat Map -> Interactive CSS Grid & JS filtering by project category and search keyword.
-         - Kakao Open Chat QR -> High-resolution image card display (image_081028.png) with robust fallback handling and zoom modal.
-         - Team Breakdown -> Chart.js Donut chart for project member distribution.
+         - Seat Map -> Interactive CSS Grid & JS dynamic project drop-down selection per member card.
+         - Kakao Open Chat QR -> High-resolution image card display with fallback handling and zoom modal.
+         - Team Breakdown -> Dynamic Chart.js Donut chart linked to live dropdown status.
          - Tools & Office -> Styled HTML Cards with badges and direct URL triggers.
          - Confirming NO SVG used. NO Mermaid JS used.
     -->
@@ -354,7 +354,7 @@
                         <span>🗺️</span> S2팀 자리 배치도 및 팀원 현황
                     </h3>
                     <p class="text-sm text-slate-500">
-                        팀원의 이름을 검색하거나 프로젝트별 필터를 선택하여 자리를 쉽게 찾아보세요.
+                        팀원의 담당 파트를 **드롭다운 메뉴**로 직접 변경할 수 있습니다. 변경 시 차트가 실시간으로 자동 갱신됩니다.
                     </p>
                 </div>
                 <!-- Snack Tip Highlight Box -->
@@ -376,8 +376,11 @@
                     <button onclick="filterProject('OnCloud')" class="btn-filter bg-white text-purple-700 border border-purple-200 px-3 py-1.5 rounded-lg font-medium hover:bg-purple-50 transition" data-proj="OnCloud">OnCloud</button>
                     <button onclick="filterProject('OnCafe')" class="btn-filter bg-white text-amber-700 border border-amber-200 px-3 py-1.5 rounded-lg font-medium hover:bg-amber-50 transition" data-proj="OnCafe">OnCafe/바깥</button>
                 </div>
-                <div class="w-full sm:w-64">
-                    <input type="text" id="seat-search" onkeyup="searchSeats()" placeholder="팀원 이름 또는 #번호 검색..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <div class="w-full sm:w-64 flex gap-2">
+                    <input type="text" id="seat-search" onkeyup="searchSeats()" placeholder="팀원 이름 검색..." class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <button onclick="resetProjects()" class="text-[11px] bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg transition whitespace-nowrap font-medium" title="초기 파트 설정으로 되돌리기">
+                        🔄 초기화
+                    </button>
                 </div>
             </div>
 
@@ -400,73 +403,153 @@
                             
                             <!-- Row 1 -->
                             <div class="grid grid-cols-3 gap-2">
-                                <div class="seat-card p-2.5 rounded-lg border bg-purple-50 border-purple-200" data-proj="OnCloud" data-name="강선규">
-                                    <div class="text-[10px] text-purple-600 font-bold">OnCloud</div>
-                                    <div class="text-xs font-bold text-slate-800">강선규 대리 <span class="text-[10px] font-normal text-slate-500">(#14)</span></div>
+                                <div class="seat-card p-2 rounded-lg border bg-purple-50 border-purple-200" data-name="강선규" data-default="OnCloud">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-purple-200 text-purple-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">강선규 대리 <span class="text-[10px] font-normal text-slate-500">(#14)</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-purple-50 border-purple-200" data-proj="OnCloud" data-name="윤호중">
-                                    <div class="text-[10px] text-purple-600 font-bold">OnCloud</div>
-                                    <div class="text-xs font-bold text-slate-800">윤호중 과장 <span class="text-[10px] font-normal text-slate-500">(#16)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-purple-50 border-purple-200" data-name="윤호중" data-default="OnCloud">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-purple-200 text-purple-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">윤호중 과장 <span class="text-[10px] font-normal text-slate-500">(#16)</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-purple-50 border-purple-200" data-proj="OnCloud" data-name="오성진">
-                                    <div class="text-[10px] text-purple-600 font-bold">OnCloud</div>
-                                    <div class="text-xs font-bold text-slate-800">오성진 대리 <span class="text-[10px] font-normal text-slate-500">(#19)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-purple-50 border-purple-200" data-name="오성진" data-default="OnCloud">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-purple-200 text-purple-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">오성진 대리 <span class="text-[10px] font-normal text-slate-500">(#19)</span></div>
                                 </div>
                             </div>
 
                             <!-- Row 2 (Team Leader Row) -->
                             <div class="grid grid-cols-3 gap-2">
-                                <div class="seat-card p-2.5 rounded-lg border bg-emerald-100 border-emerald-300 ring-2 ring-emerald-400" data-proj="Cloudportal" data-name="강인현">
-                                    <div class="text-[10px] text-emerald-700 font-bold">Cloud portal / 팀장</div>
-                                    <div class="text-xs font-bold text-slate-900">강인현 차장님 <span class="text-[10px] font-semibold text-emerald-800">★</span></div>
+                                <div class="seat-card p-2 rounded-lg border bg-emerald-100 border-emerald-300 ring-2 ring-emerald-400" data-name="강인현" data-default="Cloudportal">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-emerald-200 text-emerald-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="Cloudportal">Cloud portal / 팀장</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-900 px-0.5">강인현 차장님 <span class="text-[10px] font-semibold text-emerald-800">★</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-emerald-50 border-emerald-200" data-proj="Cloudportal" data-name="신영준">
-                                    <div class="text-[10px] text-emerald-600 font-bold">Cloud portal & Design Pro</div>
-                                    <div class="text-xs font-bold text-slate-800">신영준 대리 <span class="text-[10px] font-normal text-slate-500">(#18)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-emerald-50 border-emerald-200" data-name="신영준" data-default="Cloudportal">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-emerald-200 text-emerald-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="Cloudportal">Cloud portal & Design Pro</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">신영준 대리 <span class="text-[10px] font-normal text-slate-500">(#18)</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-blue-50 border-blue-200" data-proj="Healthpro" data-name="김현구">
-                                    <div class="text-[10px] text-blue-600 font-bold">Healthpro</div>
-                                    <div class="text-xs font-bold text-slate-800">김현구 과장 <span class="text-[10px] font-normal text-slate-500">(#12)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-blue-50 border-blue-200" data-name="김현구" data-default="Healthpro">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-blue-200 text-blue-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">김현구 과장 <span class="text-[10px] font-normal text-slate-500">(#12)</span></div>
                                 </div>
                             </div>
 
                             <!-- Row 3 -->
                             <div class="grid grid-cols-4 gap-2">
-                                <div class="seat-card p-2.5 rounded-lg border bg-blue-50 border-blue-200" data-proj="Healthpro" data-name="양지훈">
-                                    <div class="text-[10px] text-blue-600 font-bold">Healthpro</div>
-                                    <div class="text-xs font-bold text-slate-800">양지훈 과장 <span class="text-[10px] font-normal text-slate-500">(#11)</span></div>
+                                <div class="seat-card p-2 rounded-lg border bg-blue-50 border-blue-200" data-name="양지훈" data-default="Healthpro">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-blue-200 text-blue-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">양지훈 과장 <span class="text-[10px] font-normal text-slate-500">(#11)</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-blue-50 border-blue-200" data-proj="Healthpro" data-name="박세열">
-                                    <div class="text-[10px] text-blue-600 font-bold">Healthpro</div>
-                                    <div class="text-xs font-bold text-slate-800">박세열 과장</div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-blue-50 border-blue-200" data-name="박세열" data-default="Healthpro">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-blue-200 text-blue-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">박세열 과장</div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-blue-50 border-blue-200" data-proj="Healthpro" data-name="정슬기">
-                                    <div class="text-[10px] text-blue-600 font-bold">Healthpro</div>
-                                    <div class="text-xs font-bold text-slate-800">정슬기 과장 <span class="text-[10px] font-normal text-slate-500">(#6)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-blue-50 border-blue-200" data-name="정슬기" data-default="Healthpro">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-blue-200 text-blue-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">정슬기 과장 <span class="text-[10px] font-normal text-slate-500">(#6)</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-blue-50 border-blue-200" data-proj="Healthpro" data-name="권슬기">
-                                    <div class="text-[10px] text-blue-600 font-bold">Healthpro</div>
-                                    <div class="text-xs font-bold text-slate-800">권슬기 대리 <span class="text-[10px] font-normal text-slate-500">(#20)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-blue-50 border-blue-200" data-name="권슬기" data-default="Healthpro">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-blue-200 text-blue-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">권슬기 대리 <span class="text-[10px] font-normal text-slate-500">(#20)</span></div>
                                 </div>
                             </div>
 
                             <!-- Row 4 -->
                             <div class="grid grid-cols-4 gap-2">
-                                <div class="seat-card p-2.5 rounded-lg border bg-purple-50 border-purple-200" data-proj="OnCloud" data-name="채진석">
-                                    <div class="text-[10px] text-purple-600 font-bold">OnCloud</div>
-                                    <div class="text-xs font-bold text-slate-800">채진석 대리 <span class="text-[10px] font-normal text-slate-500">(#5)</span></div>
+                                <div class="seat-card p-2 rounded-lg border bg-purple-50 border-purple-200" data-name="채진석" data-default="OnCloud">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-purple-200 text-purple-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">채진석 대리 <span class="text-[10px] font-normal text-slate-500">(#5)</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-purple-50 border-purple-200" data-proj="OnCloud" data-name="박문기">
-                                    <div class="text-[10px] text-purple-600 font-bold">OnCloud</div>
-                                    <div class="text-xs font-bold text-slate-800">박문기 대리 <span class="text-[10px] font-normal text-slate-500">(#8)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-purple-50 border-purple-200" data-name="박문기" data-default="OnCloud">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-purple-200 text-purple-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">박문기 대리 <span class="text-[10px] font-normal text-slate-500">(#8)</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-purple-50 border-purple-200" data-proj="OnCloud" data-name="이혜림">
-                                    <div class="text-[10px] text-purple-600 font-bold">OnCloud</div>
-                                    <div class="text-xs font-bold text-slate-800">이혜림 대리 <span class="text-[10px] font-normal text-slate-500">(#17)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-purple-50 border-purple-200" data-name="이혜림" data-default="OnCloud">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-purple-200 text-purple-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">이혜림 대리 <span class="text-[10px] font-normal text-slate-500">(#17)</span></div>
                                 </div>
-                                <div class="seat-card p-2.5 rounded-lg border bg-purple-50 border-purple-200" data-proj="OnCloud" data-name="김해진">
-                                    <div class="text-[10px] text-purple-600 font-bold">OnCloud</div>
-                                    <div class="text-xs font-bold text-slate-800">김해진 사원 <span class="text-[10px] font-normal text-slate-500">(#9)</span></div>
+
+                                <div class="seat-card p-2 rounded-lg border bg-purple-50 border-purple-200" data-name="김해진" data-default="OnCloud">
+                                    <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-purple-200 text-purple-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                        <option value="OnCloud">OnCloud</option>
+                                        <option value="Healthpro">Healthpro</option>
+                                        <option value="Cloudportal">Cloud portal</option>
+                                        <option value="OnCafe">OnCafe / 바깥</option>
+                                    </select>
+                                    <div class="text-xs font-bold text-slate-800 px-0.5">김해진 사원 <span class="text-[10px] font-normal text-slate-500">(#9)</span></div>
                                 </div>
                             </div>
 
@@ -479,25 +562,54 @@
 
                         <!-- Outer Seats Grid -->
                         <div class="min-w-[500px] grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            <div class="seat-card p-2.5 rounded-lg border bg-amber-50 border-amber-200" data-proj="OnCafe" data-name="이수안">
-                                <div class="text-[10px] text-amber-700 font-bold">OnCafe / 바깥</div>
-                                <div class="text-xs font-bold text-slate-800">이수안 사원 <span class="text-[10px] font-normal text-slate-500">(#4)</span></div>
+                            <div class="seat-card p-2 rounded-lg border bg-amber-50 border-amber-200" data-name="이수안" data-default="OnCafe">
+                                <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-amber-200 text-amber-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                    <option value="OnCafe">OnCafe / 바깥</option>
+                                    <option value="Healthpro">Healthpro</option>
+                                    <option value="Cloudportal">Cloud portal</option>
+                                    <option value="OnCloud">OnCloud</option>
+                                </select>
+                                <div class="text-xs font-bold text-slate-800 px-0.5">이수안 사원 <span class="text-[10px] font-normal text-slate-500">(#4)</span></div>
                             </div>
-                            <div class="seat-card p-2.5 rounded-lg border bg-amber-50 border-amber-200" data-proj="OnCafe" data-name="김동준">
-                                <div class="text-[10px] text-amber-700 font-bold">OnCafe / 바깥</div>
-                                <div class="text-xs font-bold text-slate-800">김동준 대리 <span class="text-[10px] font-normal text-slate-500">(#13)</span></div>
+
+                            <div class="seat-card p-2 rounded-lg border bg-amber-50 border-amber-200" data-name="김동준" data-default="OnCafe">
+                                <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-amber-200 text-amber-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                    <option value="OnCafe">OnCafe / 바깥</option>
+                                    <option value="Healthpro">Healthpro</option>
+                                    <option value="Cloudportal">Cloud portal</option>
+                                    <option value="OnCloud">OnCloud</option>
+                                </select>
+                                <div class="text-xs font-bold text-slate-800 px-0.5">김동준 대리 <span class="text-[10px] font-normal text-slate-500">(#13)</span></div>
                             </div>
-                            <div class="seat-card p-2.5 rounded-lg border bg-amber-50 border-amber-200" data-proj="OnCafe" data-name="이시온">
-                                <div class="text-[10px] text-amber-700 font-bold">OnCafe / 바깥</div>
-                                <div class="text-xs font-bold text-slate-800">이시온 사원 <span class="text-[10px] font-normal text-slate-500">(#7)</span></div>
+
+                            <div class="seat-card p-2 rounded-lg border bg-amber-50 border-amber-200" data-name="이시온" data-default="OnCafe">
+                                <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-amber-200 text-amber-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                    <option value="OnCafe">OnCafe / 바깥</option>
+                                    <option value="Healthpro">Healthpro</option>
+                                    <option value="Cloudportal">Cloud portal</option>
+                                    <option value="OnCloud">OnCloud</option>
+                                </select>
+                                <div class="text-xs font-bold text-slate-800 px-0.5">이시온 사원 <span class="text-[10px] font-normal text-slate-500">(#7)</span></div>
                             </div>
-                            <div class="seat-card p-2.5 rounded-lg border bg-amber-50 border-amber-200" data-proj="OnCafe" data-name="정용현">
-                                <div class="text-[10px] text-amber-700 font-bold">OnCafe / 바깥</div>
-                                <div class="text-xs font-bold text-slate-800">정용현 사원 <span class="text-[10px] font-normal text-slate-500">(#1)</span></div>
+
+                            <div class="seat-card p-2 rounded-lg border bg-amber-50 border-amber-200" data-name="정용현" data-default="OnCafe">
+                                <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-amber-200 text-amber-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                    <option value="OnCafe">OnCafe / 바깥</option>
+                                    <option value="Healthpro">Healthpro</option>
+                                    <option value="Cloudportal">Cloud portal</option>
+                                    <option value="OnCloud">OnCloud</option>
+                                </select>
+                                <div class="text-xs font-bold text-slate-800 px-0.5">정용현 사원 <span class="text-[10px] font-normal text-slate-500">(#1)</span></div>
                             </div>
-                            <div class="seat-card p-2.5 rounded-lg border bg-amber-50 border-amber-200" data-proj="OnCafe" data-name="정예니">
-                                <div class="text-[10px] text-amber-700 font-bold">OnCafe / 바깥</div>
-                                <div class="text-xs font-bold text-slate-800">정예니 과장</div>
+
+                            <div class="seat-card p-2 rounded-lg border bg-amber-50 border-amber-200" data-name="정예니" data-default="OnCafe">
+                                <select onchange="updateMemberProject(this)" class="proj-select text-[10px] font-bold bg-white/80 rounded px-1.5 py-0.5 border border-amber-200 text-amber-700 cursor-pointer focus:outline-none mb-1 w-full">
+                                    <option value="OnCafe">OnCafe / 바깥</option>
+                                    <option value="Healthpro">Healthpro</option>
+                                    <option value="Cloudportal">Cloud portal</option>
+                                    <option value="OnCloud">OnCloud</option>
+                                </select>
+                                <div class="text-xs font-bold text-slate-800 px-0.5">정예니 과장</div>
                             </div>
                         </div>
 
@@ -508,7 +620,7 @@
                 <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col justify-between">
                     <div>
                         <h4 class="text-sm font-bold text-slate-800 mb-1">📊 S2팀 프로젝트 인원 구성</h4>
-                        <p class="text-xs text-slate-500 mb-4">프로젝트 그룹별 팀원 인원 분포 현황입니다.</p>
+                        <p class="text-xs text-slate-500 mb-4">드롭다운 변경 시 실시간으로 인원이 재계산됩니다.</p>
                         
                         <!-- Chart Container -->
                         <div class="chart-container">
@@ -665,6 +777,36 @@
 
     <!-- Application JavaScript Logic -->
     <script>
+        let teamChartInstance = null;
+
+        // Color & Styling Mapping per Project
+        const projectStyles = {
+            'OnCloud': {
+                cardBg: 'bg-purple-50',
+                cardBorder: 'border-purple-200',
+                selectText: 'text-purple-700',
+                selectBorder: 'border-purple-200'
+            },
+            'Healthpro': {
+                cardBg: 'bg-blue-50',
+                cardBorder: 'border-blue-200',
+                selectText: 'text-blue-700',
+                selectBorder: 'border-blue-200'
+            },
+            'Cloudportal': {
+                cardBg: 'bg-emerald-50',
+                cardBorder: 'border-emerald-200',
+                selectText: 'text-emerald-700',
+                selectBorder: 'border-emerald-200'
+            },
+            'OnCafe': {
+                cardBg: 'bg-amber-50',
+                cardBorder: 'border-amber-200',
+                selectText: 'text-amber-700',
+                selectBorder: 'border-amber-200'
+            }
+        };
+
         // Image Fallback Handler for Local/Hosted QR image
         function handleQrError(imgElement) {
             imgElement.onerror = null;
@@ -693,7 +835,6 @@
             const element = document.getElementById(guideId);
             if (element.classList.contains('hidden')) {
                 element.classList.remove('hidden');
-                // Auto scroll to view if opened
                 element.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             } else {
                 element.classList.add('hidden');
@@ -773,21 +914,138 @@
             });
         }
 
-        // 7. Chart.js Team Breakdown Visualization
+        // 7. Dynamic Dropdown Project Update Handler
+        function updateMemberProject(selectElem) {
+            const seatCard = selectElem.closest('.seat-card');
+            const newProj = selectElem.value;
+            const memberName = seatCard.getAttribute('data-name');
+
+            // Set data attribute
+            seatCard.setAttribute('data-proj', newProj);
+
+            // Update Card Class Styles dynamically
+            const style = projectStyles[newProj] || projectStyles['OnCloud'];
+            
+            // Remove existing bg/border classes
+            seatCard.className = seatCard.className.replace(/bg-\w+-\d+/g, '').replace(/border-\w+-\d+/g, '');
+            selectElem.className = selectElem.className.replace(/text-\w+-\d+/g, '').replace(/border-\w+-\d+/g, '');
+
+            seatCard.classList.add(style.cardBg, style.cardBorder);
+            selectElem.classList.add(style.selectText, style.selectBorder);
+
+            // Save state to LocalStorage
+            saveProjectStates();
+
+            // Recalculate Chart
+            updateTeamChart();
+        }
+
+        function saveProjectStates() {
+            const seats = document.querySelectorAll('.seat-card');
+            const state = {};
+            seats.forEach(seat => {
+                const name = seat.getAttribute('data-name');
+                const proj = seat.getAttribute('data-proj');
+                if (name && proj) {
+                    state[name] = proj;
+                }
+            });
+            localStorage.setItem('zesq_s2_member_projects', JSON.stringify(state));
+        }
+
+        function loadProjectStates() {
+            const saved = localStorage.getItem('zesq_s2_member_projects');
+            const state = saved ? JSON.parse(saved) : null;
+
+            const seats = document.querySelectorAll('.seat-card');
+            seats.forEach(seat => {
+                const name = seat.getAttribute('data-name');
+                const defaultProj = seat.getAttribute('data-default');
+                const selectElem = seat.querySelector('.proj-select');
+
+                let targetProj = (state && state[name]) ? state[name] : defaultProj;
+
+                if (selectElem) {
+                    selectElem.value = targetProj;
+                    seat.setAttribute('data-proj', targetProj);
+                    
+                    const style = projectStyles[targetProj] || projectStyles['OnCloud'];
+                    seat.classList.add(style.cardBg, style.cardBorder);
+                    selectElem.classList.add(style.selectText, style.selectBorder);
+                }
+            });
+        }
+
+        function resetProjects() {
+            if (confirm('모든 팀원의 프로젝트 파트 설정을 초기값으로 되돌리시겠습니까?')) {
+                localStorage.removeItem('zesq_s2_member_projects');
+                loadProjectStates();
+                updateTeamChart();
+            }
+        }
+
+        // 8. Chart.js Dynamic Recalculation & Render
+        function updateTeamChart() {
+            const seats = document.querySelectorAll('.seat-card');
+            const counts = {
+                'OnCloud': 0,
+                'Healthpro': 0,
+                'OnCafe': 0,
+                'Cloudportal': 0
+            };
+
+            seats.forEach(seat => {
+                const proj = seat.getAttribute('data-proj');
+                if (counts[proj] !== undefined) {
+                    counts[proj]++;
+                }
+            });
+
+            const labels = [
+                `OnCloud (${counts['OnCloud']}명)`,
+                `Healthpro (${counts['Healthpro']}명)`,
+                `OnCafe/바깥 (${counts['OnCafe']}명)`,
+                `Cloud portal (${counts['Cloudportal']}명)`
+            ];
+            const dataValues = [counts['OnCloud'], counts['Healthpro'], counts['OnCafe'], counts['Cloudportal']];
+
+            if (teamChartInstance) {
+                teamChartInstance.data.labels = labels;
+                teamChartInstance.data.datasets[0].data = dataValues;
+                teamChartInstance.update();
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', function() {
+            // Load saved or default projects
+            loadProjectStates();
+
+            // Initialize Chart
             const ctx = document.getElementById('teamChart').getContext('2d');
             
-            new Chart(ctx, {
+            const seats = document.querySelectorAll('.seat-card');
+            const counts = { 'OnCloud': 0, 'Healthpro': 0, 'OnCafe': 0, 'Cloudportal': 0 };
+            seats.forEach(seat => {
+                const proj = seat.getAttribute('data-proj');
+                if (counts[proj] !== undefined) counts[proj]++;
+            });
+
+            teamChartInstance = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
-                    labels: ['OnCloud (7명)', 'Healthpro (5명)', 'OnCafe/바깥 (5명)', 'Cloud portal (2명)'],
+                    labels: [
+                        `OnCloud (${counts['OnCloud']}명)`,
+                        `Healthpro (${counts['Healthpro']}명)`,
+                        `OnCafe/바깥 (${counts['OnCafe']}명)`,
+                        `Cloud portal (${counts['Cloudportal']}명)`
+                    ],
                     datasets: [{
-                        data: [7, 5, 5, 2],
+                        data: [counts['OnCloud'], counts['Healthpro'], counts['OnCafe'], counts['Cloudportal']],
                         backgroundColor: [
-                            '#a855f7', // Purple
-                            '#3b82f6', // Blue
-                            '#f59e0b', // Amber
-                            '#10b981'  // Emerald
+                            '#a855f7', // Purple (OnCloud)
+                            '#3b82f6', // Blue (Healthpro)
+                            '#f59e0b', // Amber (OnCafe)
+                            '#10b981'  // Emerald (Cloudportal)
                         ],
                         borderWidth: 2,
                         borderColor: '#ffffff'
